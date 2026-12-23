@@ -1,0 +1,19 @@
+{
+  "name": "Mechanic's 8-Ball",
+  "short_name": "Mech 8-Ball",
+  "description": "A magic 8-ball that gives random mechanical repair suggestions.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0f12",
+  "theme_color": "#0d0f12",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

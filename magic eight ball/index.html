@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0d0f12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mech 8-Ball" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>Mechanic's 8-Ball</title>
+  <style>
+    :root {
+      --bg: #0d0f12;
+      --surface: #161a21;
+      --surface-2: #1f252f;
+      --border: #2a313d;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.16);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --die: #1e40af;
+      --die-border: #60a5fa;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(245, 158, 11, 0.12), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      text-align: center;
+      padding-top: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .symptom-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .symptom-input:focus {
+      border-color: var(--accent);
+    }
+
+    .categories {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .categories::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex: 0 0 auto;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin: 6px 0;
+    }
+
+    .ball {
+      width: min(300px, 78vw);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.22), transparent 28%),
+        radial-gradient(circle at 35% 28%, #2e3440 0%, #111419 52%, #050608 100%);
+      box-shadow:
+        0 24px 50px rgba(0, 0, 0, 0.72),
+        inset 0 -18px 36px rgba(0, 0, 0, 0.85),
+        inset 0 2px 6px rgba(255, 255, 255, 0.14);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      transition: transform 0.15s ease;
+    }
+
+    .ball:active {
+      transform: scale(0.97);
+    }
+
+    .ball.shaking {
+      animation: shake 0.55s cubic-bezier(.36, .07, .19, .97);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-10px, 4px) rotate(-4deg); }
+      30% { transform: translate(10px, -6px) rotate(4deg); }
+      45% { transform: translate(-8px, -4px) rotate(-3deg); }
+      60% { transform: translate(8px, 6px) rotate(3deg); }
+      75% { transform: translate(-4px, 2px) rotate(-1deg); }
+    }
+
+    .window {
+      width: 56%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 35%, #122c54 0%, #050a14 82%);
+      border: 5px solid #232936;
+      box-shadow:
+        inset 0 10px 26px rgba(0, 0, 0, 0.9),
+        0 0 0 2px rgba(245, 158, 11, 0.35);
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .die {
+      width: 92%;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      padding: 18% 14% 8%;
+      background: linear-gradient(160deg, #2563eb 0%, var(--die) 100%);
+      clip-path: polygon(50% 2%, 98% 92%, 2% 92%);
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7));
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+      transition: opacity 0.25s ease, transform 0.35s ease;
+    }
+
+    .die.hidden {
+      opacity: 0;
+      transform: scale(0.75) rotate(-10deg);
+    }
+
+    .answer-text {
+      font-size: 0.72rem;
+      line-height: 1.18;
+      font-weight: 700;
+      color: #f8fafc;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+
+    .answer-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: center;
+      min-height: 62px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .answer-category {
+      font-size: 0.7rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+    }
+
+    .answer-full {
+      font-size: 0.95rem;
+      line-height: 1.35;
+      color: var(--text);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button.btn {
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.btn-primary {
+      background: var(--accent);
+      color: #111;
+      border-color: var(--accent);
+    }
+
+    button.btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .history-list {
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      font-size: 0.82rem;
+    }
+
+    .history-item strong {
+      color: var(--accent);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+    }
+
+    .history-meta {
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-bottom: 2px;
+    }
+
+    .clear-btn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Mechanic's 8-Ball</h1>
+      <p class="subtitle">Tap the ball or shake your phone for a repair guess</p>
+    </header>
+
+    <section class="controls">
+      <input
+        id="symptomInput"
+        class="symptom-input"
+        type="text"
+        placeholder="What's it doing? (e.g., squeals on cold start)"
+        maxlength="100"
+      />
+      <div class="categories" id="categories"></div>
+    </section>
+
+    <section class="stage">
+      <div class="ball" id="ball" role="button" tabindex="0" aria-label="Shake Mechanic's 8-Ball">
+        <div class="window">
+          <div class="die" id="die">
+            <div class="answer-text" id="dieText">TAP<br>OR<br>SHAKE</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="answer-card">
+        <div class="answer-category" id="answerCategory">Ready</div>
+        <div class="answer-full" id="answerFull">Describe the issue (optional) and tap the 8-ball.</div>
+      </div>
+    </section>
+
+    <section class="actions">
+      <button class="btn btn-primary" id="shakeBtn">Roll Diagnosis</button>
+      <button class="btn" id="motionBtn">Enable Shake</button>
+    </section>
+
+    <details id="historyBox">
+      <summary>
+        <span>Diagnosis Log</span>
+        <span id="historyCount">0</span>
+      </summary>
+      <ul class="history-list" id="historyList"></ul>
+      <button class="clear-btn" id="clearHistoryBtn" type="button">Clear History</button>
+    </details>
+  </main>
+
+  <script>
+    const SUGGESTIONS = {
+      Engine: [
+        "Replace the 10mm socket you lost first",
+        "Check spark plugs & ignition coils",
+        "Vacuum leak — spray brake cleaner carefully",
+        "Clean the MAF sensor",
+        "Inspect the serpentine belt tensioner",
+        "Check oil level before panicking",
+        "Tighten the loose heat shield",
+        "Test the thermostat — might be stuck",
+        "Swap the clogged air filter",
+        "Seafoam it and pretend it's fixed"
+      ],
+      Electrical: [
+        "Clean the corroded battery terminals",
+        "Load-test the battery — probably weak",
+        "Check the ground strap to the frame",
+        "Inspect Fuse #12 (or just all of them)",
+        "Swap the relay with the horn relay",
+        "Wiggle the wiring harness gently",
+        "Test alternator output at 14V",
+        "Reset the ECU by unplugging the battery",
+        "Dielectric grease on the connector",
+        "Trace the blown fuse before replacing it"
+      ],
+      Brakes: [
+        "Check pad thickness — down to the squealer",
+        "Grease the caliper slide pins",
+        "Bleed the brake lines for air",
+        "Inspect rotors for heat spots or grooves",
+        "Check brake fluid level & color",
+        "Adjust the parking brake cable",
+        "Tap the stuck backing plate back",
+        "Test the ABS wheel speed sensor",
+        "Check for a seized caliper",
+        "Torque the lug nuts properly"
+      ],
+      Wildcard: [
+        "Hit it gently with a dead-blow hammer",
+        "Two zip ties and a prayer",
+        "Add duct tape and monitor closely",
+        "Turn the radio up two notches",
+        "Check if the gas cap is loose",
+        "Soak it in PB Blaster overnight",
+        "Read the code — clear it — wait",
+        "Ask a buddy to hold the flashlight",
+        "Unplug it, blow on it, plug back in",
+        "Sleep on it — it'll fix itself"
+      ]
+    };
+
+    const STORAGE_KEY = 'mechanics-8-ball-history';
+    let selectedCategory = 'All';
+    let isRolling = false;
+    let shakeEnabled = false;
+    let lastShakeTime = 0;
+
+    const categoriesEl = document.getElementById('categories');
+    const ballEl = document.getElementById('ball');
+    const dieEl = document.getElementById('die');
+    const dieTextEl = document.getElementById('dieText');
+    const answerCategoryEl = document.getElementById('answerCategory');
+    const answerFullEl = document.getElementById('answerFull');
+    const symptomInput = document.getElementById('symptomInput');
+    const shakeBtn = document.getElementById('shakeBtn');
+    const motionBtn = document.getElementById('motionBtn');
+    const historyListEl = document.getElementById('historyList');
+    const historyCountEl = document.getElementById('historyCount');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+    function renderCategories() {
+      const names = ['All', ...Object.keys(SUGGESTIONS)];
+      categoriesEl.innerHTML = '';
+      names.forEach((name) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `chip ${name === selectedCategory ? 'active' : ''}`;
+        btn.textContent = name;
+        btn.addEventListener('click', () => {
+          selectedCategory = name;
+          renderCategories();
+        });
+        categoriesEl.appendChild(btn);
+      });
+    }
+
+    function pickSuggestion() {
+      const pool = selectedCategory === 'All'
+        ? Object.entries(SUGGESTIONS).flatMap(([cat, items]) => items.map((text) => ({ cat, text })))
+        : SUGGESTIONS[selectedCategory].map((text) => ({ cat: selectedCategory, text }));
+
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function shortenForDie(text) {
+      const words = text.split(' ');
+      return words.length <= 4 ? text : words.slice(0, 4).join(' ') + '…';
+    }
+
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(items) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, 25)));
+    }
+
+    function renderHistory() {
+      const items = loadHistory();
+      historyCountEl.textContent = items.length;
+      historyListEl.innerHTML = '';
+      if (!items.length) {
+        const empty = document.createElement('li');
+        empty.className = 'history-item';
+        empty.style.color = '#9ca3af';
+        empty.textContent = 'No diagnoses yet.';
+        historyListEl.appendChild(empty);
+        return;
+      }
+
+      items.forEach((entry) => {
+        const li = document.createElement('li');
+        li.className = 'history-item';
+        const symptomPart = entry.symptom ? ` • "${entry.symptom}"` : '';
+        li.innerHTML = `
+          <div class="history-meta">${entry.time}${symptomPart}</div>
+          <strong>${entry.cat}:</strong> ${entry.text}
+        `;
+        historyListEl.appendChild(li);
+      });
+    }
+
+    function roll() {
+      if (isRolling) return;
+      isRolling = true;
+
+      if (navigator.vibrate) navigator.vibrate([20, 30, 20]);
+      ballEl.classList.remove('shaking');
+      void ballEl.offsetWidth;
+      ballEl.classList.add('shaking');
+      dieEl.classList.add('hidden');
+      answerCategoryEl.textContent = 'Diagnosing...';
+      answerFullEl.textContent = 'Shaking the magic grease ball...';
+
+      setTimeout(() => {
+        const pick = pickSuggestion();
+        const symptom = symptomInput.value.trim();
+
+        dieTextEl.textContent = shortenForDie(pick.text);
+        answerCategoryEl.textContent = pick.cat;
+        answerFullEl.textContent = pick.text;
+        dieEl.classList.remove('hidden');
+
+        const history = loadHistory();
+        history.unshift({
+          cat: pick.cat,
+          text: pick.text,
+          symptom,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        saveHistory(history);
+        renderHistory();
+
+        isRolling = false;
+      }, 550);
+    }
+
+    function handleMotion(event) {
+      if (!shakeEnabled) return;
+      const acc = event.accelerationIncludingGravity;
+      if (!acc) return;
+      const magnitude = Math.abs(acc.x || 0) + Math.abs(acc.y || 0) + Math.abs(acc.z || 0);
+      const now = Date.now();
+      if (magnitude > 28 && now - lastShakeTime > 1200) {
+        lastShakeTime = now;
+        roll();
+      }
+    }
+
+    async function toggleShake() {
+      if (shakeEnabled) {
+        shakeEnabled = false;
+        window.removeEventListener('devicemotion', handleMotion);
+        motionBtn.classList.remove('active');
+        motionBtn.textContent = 'Enable Shake';
+        return;
+      }
+
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        try {
+          const state = await DeviceMotionEvent.requestPermission();
+          if (state !== 'granted') return;
+        } catch {
+          return;
+        }
+      }
+
+      shakeEnabled = true;
+      window.addEventListener('devicemotion', handleMotion);
+      motionBtn.classList.add('active');
+      motionBtn.textContent = 'Shake On';
+    }
+
+    ballEl.addEventListener('click', roll);
+    ballEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        roll();
+      }
+    });
+    shakeBtn.addEventListener('click', roll);
+    motionBtn.addEventListener('click', toggleShake);
+    clearHistoryBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    renderCategories();
+    renderHistory();
+  </script>
+</body>
+</html>
