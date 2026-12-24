@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mechanics-8-ball-v1';
+const CACHE_NAME = 'mechanics-8-ball-v2';
 const ASSETS = [
   './',
   './index.html',
